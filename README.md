@@ -11,7 +11,7 @@ The bot has three goals:
 The changes made by this bot are visible [here](https://openlibrary.org/people/nyt_bestsellers_bot). The profile mentions another repo but this is the actual code running.
 
 ### Schedule
-This bot runs via GitHub Actions [here](https://github.com/RayBB/openlibrary-nyt-bot-temp/blob/main/.github/workflows/run_scripts.yaml) every Wednesday at 10AM EST. You can see the results of the actions [here](https://github.com/RayBB/openlibrary-nyt-bot-temp/actions). 
+This bot runs via GitHub Actions [here](https://github.com/RayBB/openlibrary-nyt-bot/blob/main/.github/workflows/run_scripts.yaml) every Wednesday at 10AM EST. You can see the results of the actions [here](https://github.com/RayBB/openlibrary-nyt-bot/actions). 
 
 PS: This workflow is automatically [disabled every 60 days](https://docs.github.com/en/actions/managing-workflow-runs/disabling-and-enabling-a-workflow) by GitHub unless there is activity in the repo. Thankfully, they send me an email with one button to click to re-enable it.
 
@@ -20,10 +20,12 @@ PS: This workflow is automatically [disabled every 60 days](https://docs.github.
 1. Install requirements `pip install -r requirements.txt`
 2. Set the environment variable `NYT_API_KEY` to be able to call the NYT API
 3. [Configure](https://github.com/internetarchive/openlibrary-client#configuration) Open Library CLI
-   1. Alternatively, set `OL_ACCESS_KEY` and `OL_SECRET_KEY` env vars
+   1. Alternatively, set `OL_ACCESS_KEY` and `OL_SECRET_KEY` env vars (get them from https://archive.org/account/s3.php while logged in as the bot)
 4. Run `python nyt_bestseller_collector.py` - this will get the bestsellers for this month and put them in `result.json`
-5. Run `python add_nyt_bestseller_tag.py --dry-run=False` to add the bestseller tags
-6. Run `python add_nyt_review_link.py --dry-run=False` to add reviews
+5. Run `python add_nyt_bestseller_tag.py --write-changes` to add the bestseller tags
+6. Run `python add_nyt_review_link.py --write-changes` to add reviews
+
+Without `--write-changes` the last two scripts are a dry run: they need no Open Library credentials and save nothing.
 
 `.env` file is supported and probably the easiest way to set env vars
 
