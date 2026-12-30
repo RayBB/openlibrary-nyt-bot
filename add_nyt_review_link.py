@@ -13,37 +13,35 @@ The list of reviews to add is a json file of the following format:
     ],
 ]
 This script would be called from the command line like so:
-$ python3 add_nyt_review_link.py --file=~/nyt_reviews.json --dry-run=True
+$ python3 add_nyt_review_link.py --file=~/nyt_reviews.json
+Nothing is saved to Open Library unless --write-changes is passed.
 NOTE: This script checks if there is a link in the links with the same URL
 If there is no such book with requested isbn in the OL, the script makes request
 by the book isbn https://openlibrary.org/isbn/{isbn} , triggering auto import
 """
 
 import json
-import os
 from signal import signal, SIGINT
 import logging
 
-import requests
-from olclient import OpenLibrary, config
-from olclient.bots import AbstractBotJob
 from tqdm import tqdm
 from dotenv import load_dotenv
+
+from nyt_bot_job import NytBotJob
 
 load_dotenv()  # take environment variables from .env
 
 
-class AddNytReviewJob(AbstractBotJob):
+class AddNytReviewJob(NytBotJob):
     URL_STARTS_WITH = 'http'
     NYT_REVIEW_DEFAULT_TITLE = 'New York Times review'
     NYT_TAG_REVIEWED = 'New York Times reviewed'
     OL_LINK_TYPE_KEY_VALUE = '/type/link'
-    OL_IMPORT_URL_TEMPLATE = 'https://openlibrary.org/isbn/{}'
 
     def __init__(self):
         super().__init__(job_name='AddNytReviewJob')
-        self.job_results = {'input_file': self.args.file, 'books_imported': 0, 'links_added': 0,
-                            'links_already_exist': 0, 'isbns_failed': 0, 'dry_run': self.dry_run,
+        self.job_results = {'input_file': self.args.file, 'imports_requested': 0, 'links_added': 0,
+                            'links_already_exist': 0, 'isbns_failed': 0, 'write_changes': self.write_changes,
                             'subjects_added': 0, 'subjects_already_exist': 0}
 
         # You can change this to logging.DEBUG if you want to see all logs
@@ -84,18 +82,6 @@ class AddNytReviewJob(AbstractBotJob):
         self.job_results['links_added'] += 1
         self.logger.debug(f'Successfully appended new link with NYT review to work {work.olid}')
 
-    def __request_book_import_by_isbn(self, book_isbn) -> None:
-        """ Makes request to the book_isbn
-        https://openlibrary.org/isbn/{book_isbn} """
-        url = self.OL_IMPORT_URL_TEMPLATE.format(book_isbn)
-        try:
-            if not self.dry_run:
-                requests.get(url)
-            self.logger.info(f'Made request to {url}')
-        except Exception as e:
-            self.logger.error(f'Failed to make request to {url}')
-        self.job_results['books_imported'] += 1
-
     def __save_job_results(self) -> None:
         self.logger.info(f'Job execution results: {repr(self.job_results)}')
         with open('results/add_nyt_review_results.json', 'w', encoding='utf-8') as f:
@@ -114,12 +100,12 @@ class AddNytReviewJob(AbstractBotJob):
             self.job_results['subjects_added'] += 1
 
     def __process_found_bestseller_edition(self, bstslr_record_isbn, bstslr_edition, review_urls, comment) -> None:
-        if not bstslr_edition.work:
-            raise Exception(f'No work found for the edition with isbn {bstslr_record_isbn}')
-        work = bstslr_edition.work
+        work = self.get_work(bstslr_edition)
+        original = json.dumps(work.json(), sort_keys=True)
         self.__add_bestseller_review_tag(work, self.NYT_TAG_REVIEWED)
         [self.__add_link(work, url) for url in review_urls]
-        self.save(lambda: work.save(comment=comment))
+        if json.dumps(work.json(), sort_keys=True) != original:
+            self.save_work(work, comment)
 
     def __generate_new_link(self, url):
         return {
@@ -138,7 +124,8 @@ class AddNytReviewJob(AbstractBotJob):
                 self.__process_found_bestseller_edition(review_record_isbn, bstslr_edition, review_urls, comment)
             else:
                 self.logger.debug(f'The edition {review_record_isbn} doesnt exist in OL, importing')
-                self.__request_book_import_by_isbn(review_record_isbn)
+                self.request_book_import(review_record_isbn)
+                self.job_results['imports_requested'] += 1
         except SystemExit:
             self.logger.info(f'Interrupted the bot while processing ISBN {review_record_isbn}')
             self.job_results['isbns_failed'] += 1
@@ -149,9 +136,7 @@ class AddNytReviewJob(AbstractBotJob):
             self.job_results['isbns_failed'] += 1
 
     def run(self) -> None:  # overwrites the AbstractBotJob run method
-        self.dry_run = self.args.dry_run
-        self.limit = None
-        self.dry_run_declaration()
+        self.write_changes_declaration()
         comment = 'Add NYT review links'
         file_location = self.args.file if self.args.file is not None else 'results/bestseller_collection_results.json'
         with open(file_location, 'r') as f:
@@ -159,6 +144,9 @@ class AddNytReviewJob(AbstractBotJob):
             for review_record in tqdm(review_record_array, unit='reviews'):
                 self.__process_review_record(review_record, comment)
         self.__save_job_results()
+        if self.job_results['isbns_failed']:
+            # Fail the GitHub Action so problems don't go unnoticed
+            raise RuntimeError(f"{self.job_results['isbns_failed']} ISBNs failed, see the log above")
 
 
 def handler(signal_received, frame):
@@ -170,10 +158,6 @@ def handler(signal_received, frame):
 if __name__ == "__main__":
     signal(SIGINT, handler)
     job = AddNytReviewJob()
-    if 'OL_ACCESS_KEY' in os.environ and 'OL_SECRET_KEY' in os.environ:
-        job.ol = OpenLibrary(credentials=config.Credentials(access=os.environ.get('OL_ACCESS_KEY'),
-                                                            secret=os.environ.get('OL_SECRET_KEY')))
-
     try:
         job.run()
     except Exception as e:

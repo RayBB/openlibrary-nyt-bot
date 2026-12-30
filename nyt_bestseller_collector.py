@@ -14,7 +14,7 @@ HOST = "https://api.nytimes.com"
 def make_api_request(url, additional_params, retries=10):
     params_with_key = {'api-key': API_KEY}
     params_with_key.update(additional_params)
-    r = requests.get(url, params=params_with_key)
+    r = requests.get(url, params=params_with_key, timeout=60)
     if r.status_code == 200:
         return r.json()
     if r.status_code == 429 and retries > 0:
@@ -23,7 +23,7 @@ def make_api_request(url, additional_params, retries=10):
     
     print("Request failed", additional_params, url)
     print(r.headers)
-    print(r.json())
+    print(r.status_code, r.text[:1000])
     raise Exception("Request failed")
 
 def get_overview(published_date: datetime):

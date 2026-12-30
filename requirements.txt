@@ -1,5 +1,6 @@
-requests==2.*
-click==7.1.2
-openlibrary-client==0.0.30
-tqdm==4.66.3
-python-dotenv==0.19.0
+requests==2.34.2
+click==8.1.8
+# PyPI only has a 2020 release whose saves are blocked by Open Library's firewall
+openlibrary-client @ git+https://github.com/internetarchive/openlibrary-client@4ed1229fcfa5d4164ee285deb1a79b7dab243f10
+tqdm==4.67.1
+python-dotenv==1.2.2

@@ -10,13 +10,14 @@ jobs:
       OL_ACCESS_KEY: ${{ secrets.OL_ACCESS_KEY }}
       OL_SECRET_KEY: ${{ secrets.OL_SECRET_KEY }}
     steps:
-    - uses: actions/checkout@v3
-    - uses: actions/setup-python@v3
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
-        python-version: '3.9'
+        python-version: '3.13'
     - run: pip install -r requirements.txt
     - run: python nyt_bestseller_collector.py
       env:
         NYT_API_KEY: ${{ secrets.NYT_API_KEY }}
-    - run: python add_nyt_bestseller_tag.py --dry-run=False
-    - run: python add_nyt_review_link.py --dry-run=False
+    - run: python add_nyt_bestseller_tag.py --write-changes
+    - run: python add_nyt_review_link.py --write-changes
+      if: ${{ !cancelled() }} # still add reviews if some bestsellers failed
