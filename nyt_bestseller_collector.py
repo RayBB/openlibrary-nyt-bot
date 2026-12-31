@@ -50,6 +50,8 @@ def process_overview_response_reviews(response):
         for book in list.get('books'):
             isbn = book.get('primary_isbn13', "")
             isbn = isbn if len(isbn) == 13 else book['primary_isbn10']
+            if not isbn:
+                continue
             reviews = set(outputs.get(isbn, {}).get('reviews', []))
 
             if book.get('book_review_link'):
@@ -79,6 +81,9 @@ def process_overview_response_bestsellers(response: dict, seen_isbns: set):
                 # we prefer isbn 13 but if that is not available we will use isbn 10
                 isbn = book.get('primary_isbn13', "")
                 isbn = isbn if len(isbn) == 13 else book['primary_isbn10']
+                if not isbn:
+                    print(f"Skipping '{book.get('title')}', NYT lists no ISBN for it")
+                    continue
                 # we need to track seen isbns because monthly lists don't update "weeks_on_list" each week
                 if isbn not in seen_isbns:
                     list_data['isbns'].append(isbn)
