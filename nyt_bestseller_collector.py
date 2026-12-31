@@ -1,5 +1,5 @@
 import click
-import requests
+import httpx2
 import json
 import os
 from time import sleep
@@ -14,7 +14,7 @@ HOST = "https://api.nytimes.com"
 def make_api_request(url, additional_params, retries=10):
     params_with_key = {'api-key': API_KEY}
     params_with_key.update(additional_params)
-    r = requests.get(url, params=params_with_key, timeout=60)
+    r = httpx2.get(url, params=params_with_key, timeout=60, follow_redirects=True)
     if r.status_code == 200:
         return r.json()
     if r.status_code == 429 and retries > 0:
