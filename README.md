@@ -17,17 +17,25 @@ PS: This workflow is automatically [disabled every 60 days](https://docs.github.
 
 ## Setup
 
-1. Install requirements `pip install -r requirements.txt`
+1. [Install uv](https://docs.astral.sh/uv/getting-started/installation/), then run `uv sync`. This installs the right Python version and the exact dependencies from `uv.lock`
 2. Set the environment variable `NYT_API_KEY` to be able to call the NYT API
 3. [Configure](https://github.com/internetarchive/openlibrary-client#configuration) Open Library CLI
    1. Alternatively, set `OL_ACCESS_KEY` and `OL_SECRET_KEY` env vars (get them from https://archive.org/account/s3.php while logged in as the bot)
-4. Run `python nyt_bestseller_collector.py` - this will get the bestsellers for this month and put them in `result.json`
-5. Run `python add_nyt_bestseller_tag.py --write-changes` to add the bestseller tags
-6. Run `python add_nyt_review_link.py --write-changes` to add reviews
+4. Run `uv run nyt_bestseller_collector.py` - this will get the bestsellers for this month and put them in `results/bestseller_collection_results.json`
+5. Run `uv run add_nyt_bestseller_tag.py --write-changes` to add the bestseller tags
+6. Run `uv run add_nyt_review_link.py --write-changes` to add reviews
 
 Without `--write-changes` the last two scripts are a dry run: they need no Open Library credentials and save nothing.
 
 `.env` file is supported and probably the easiest way to set env vars
+
+### Dependencies
+
+Dependencies are listed in `pyproject.toml` and pinned in `uv.lock`. Commit both when they change.
+
+* Add or remove one: `uv add <package>` or `uv remove <package>`
+* Update everything: `uv lock --upgrade`, then `uv sync`
+* Update only the Open Library client, which is installed from GitHub: `uv lock --upgrade-package openlibrary-client`
 
 ## Bulk Imports
 
