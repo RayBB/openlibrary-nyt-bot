@@ -1,4 +1,4 @@
-requests==2.34.2
+httpx2==2.18.4
 click==8.5.1
 # PyPI only has a 2020 release whose saves are blocked by Open Library's firewall
 openlibrary-client @ git+https://github.com/internetarchive/openlibrary-client@4ed1229fcfa5d4164ee285deb1a79b7dab243f10
