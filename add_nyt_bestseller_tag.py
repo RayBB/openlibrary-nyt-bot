@@ -14,7 +14,7 @@ The list of bestsellers to add is a json file of the following format:
     },
 ]
 This script would be called from the command line like so:
-$ python3 add_nyt_bestseller_tag.py --file=~/nyt_bstslrs.json
+$ uv run add_nyt_bestseller_tag.py --file=~/nyt_bstslrs.json
 Nothing is saved to Open Library unless --write-changes is passed.
 NOTE: This script checks if there is a tag on a book that starts with
 'nyt:' and if the book has such a tag the script does nothing.

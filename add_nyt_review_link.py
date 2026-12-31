@@ -13,7 +13,7 @@ The list of reviews to add is a json file of the following format:
     ],
 ]
 This script would be called from the command line like so:
-$ python3 add_nyt_review_link.py --file=~/nyt_reviews.json
+$ uv run add_nyt_review_link.py --file=~/nyt_reviews.json
 Nothing is saved to Open Library unless --write-changes is passed.
 NOTE: This script checks if there is a link in the links with the same URL
 If there is no such book with requested isbn in the OL, the script makes request
